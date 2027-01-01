@@ -35,3 +35,8 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 ## Restaurant order progression
 
 `POST /api/update-order-status` now enforces the submitted → accepted → preparing → ready → served sequence. Waiters and kitchen staff have distinct permitted transitions; each successful change records an order event. This API is not yet connected to a kitchen UI or browser-tested.
+
+
+## Customer table QR ordering
+
+`POST /api/submit-qr-order` accepts a table-specific QR token, validates each available menu item against that table's outlet, records the order with source `qr` and status `submitted`, marks the table occupied, and writes an order event. The waiter must accept it before kitchen progression. This public endpoint still needs rate limiting/abuse protection, customer menu UI wiring, and authenticated browser testing. WhatsApp receipts and real payment confirmation are not yet integrated.
