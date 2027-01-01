@@ -29,7 +29,7 @@ export default async function handler(request: any, response: any) {
   const tableNumber = typeof body.table_number === "string" ? body.table_number.trim() : "";
   if (!outletId || !tableNumber || tableNumber.length > 30) return response.status(400).json({ error: "Choose an outlet and enter a table number." });
   try {
-    const selectedWorkspaceId=typeof req.headers["x-workspace-id"]==="string"?req.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return response.status(400).json({error:"Select an active workspace."});
+    const selectedWorkspaceId=typeof request.headers["x-workspace-id"]==="string"?request.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return response.status(400).json({error:"Select an active workspace."});
   const sql = neon(databaseUrl);
     const memberships = await sql`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id=${userId} AND organisation_id=${selectedWorkspaceId} ORDER BY id LIMIT 2`;
     if (memberships.length !== 1) return response.status(memberships.length ? 409 : 403).json({ error: memberships.length ? "Select a single workspace before creating tables." : "Workspace membership required." });
