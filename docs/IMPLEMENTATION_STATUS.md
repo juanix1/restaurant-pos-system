@@ -89,3 +89,10 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 
 ## Latest development build verification (1 January 2027)
 - After the receipt centre update, `npm install --no-audit --no-fund` and `npm run build` passed in a Node 22 sandbox. Restaurant TypeScript project build and Vite production bundling succeeded; live QR ordering, payment and receipt flows still require authenticated browser testing.
+
+
+## Security and public QR abuse protection (1 January 2027)
+- Table creation now rejects users with multiple organisation memberships instead of silently selecting the first membership.
+- Public QR order submission serializes requests on the target table row and caps accepted orders at 8 per table per rolling minute; excess submissions receive HTTP 429. This is a per-table throttle, not an IP-based or global edge rate limiter.
+- The updated QR submission SQL passed a non-executing PostgreSQL EXPLAIN check on the restaurant development branch.
+- The latest Restaurant development branch passed `npm run build` in a Node 22 sandbox, including TypeScript project build and Vite bundling. Live browser abuse testing remains outstanding.
