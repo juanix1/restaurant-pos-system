@@ -39,6 +39,13 @@ export default async function handler(request: any, response: any) {
     const scopeId = memberships[0].scope_id;
     const role = memberships[0].role;
     if (!["owner","manager"].includes(role)) return response.status(403).json({ error: "Your workspace role cannot create this record." });
+    if (body.kind === "outlet") {
+      const outletName = clean(body.name, 2, 120);
+      const outletCode = clean(body.code, 2, 30)?.toUpperCase();
+      if (!outletName || !outletCode) return response.status(400).json({ error: "Enter an outlet name and unique outlet code." });
+      const rows = await sql`INSERT INTO public.outlets (organisation_id, name, code) VALUES (${scopeId}, ${outletName}, ${outletCode}) RETURNING id, name, code`;
+      return response.status(201).json({ record: rows[0] });
+    }
     const outletId = clean(body.outlet_id, 36, 36);
     const name = clean(body.name, 2, 160);
     const category = clean(body.category, 2, 80);
