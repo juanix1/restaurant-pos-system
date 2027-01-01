@@ -40,3 +40,9 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 ## Customer table QR ordering
 
 `POST /api/submit-qr-order` accepts a table-specific QR token, validates each available menu item against that table's outlet, records the order with source `qr` and status `submitted`, marks the table occupied, and writes an order event. The waiter must accept it before kitchen progression. This public endpoint still needs rate limiting/abuse protection, customer menu UI wiring, and authenticated browser testing. WhatsApp receipts and real payment confirmation are not yet integrated.
+
+
+## Waiter and kitchen queue
+- The workspace now lists active submitted, accepted, preparing and ready orders with their table/source details.
+- Role-checked controls advance orders through accept, preparation, ready and served transitions using the protected API.
+- The queue refreshes after each successful transition. Customer QR ordering and receipts remain separate follow-on work; WhatsApp delivery and payment are not represented as live integrations.
