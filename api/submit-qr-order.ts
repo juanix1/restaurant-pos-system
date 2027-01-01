@@ -1,0 +1,17 @@
+import { neon } from "@neondatabase/serverless";
+const databaseUrl=process.env.DATABASE_URL;
+const clean=(v:unknown,min=1,max=200)=>typeof v==="string"&&v.trim().length>=min&&v.trim().length<=max?v.trim():null;
+export default async function handler(req:any,res:any){
+ res.setHeader("Cache-Control","no-store");
+ if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed."});}
+ if(!databaseUrl)return res.status(503).json({error:"Ordering is not configured."});
+ const body=req.body&&typeof req.body==="object"?req.body:{},token=clean(body.qr_token,36,36),items=Array.isArray(body.items)?body.items:[],name=body.customer_name?clean(body.customer_name,1,120):null,phone=body.customer_whatsapp?clean(body.customer_whatsapp,8,20):null;
+ if(!token||!/^[0-9a-f-]{36}$/i.test(token)||items.length<1||items.length>40)return res.status(400).json({error:"Scan a valid table QR code and add between 1 and 40 menu items."});
+ const list=items.map((x:any)=>({menu_item_id:clean(x?.menu_item_id,36,36),quantity:Number(x?.quantity),special_instructions:x?.special_instructions?clean(x.special_instructions,1,300):null}));
+ if(list.some(x=>!x.menu_item_id||!/^[0-9a-f-]{36}$/i.test(x.menu_item_id)||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>50))return res.status(400).json({error:"Each item needs a valid menu item and whole-number quantity."});
+ try{
+  const sql=neon(databaseUrl),rows=await sql`WITH requested AS (SELECT * FROM jsonb_to_recordset(${JSON.stringify(list)}::jsonb) AS x(menu_item_id uuid,quantity integer,special_instructions text)), target_table AS MATERIALIZED (SELECT t.id,t.outlet_id,t.table_number,t.status FROM public.dining_tables t WHERE t.qr_token=${token}::uuid AND t.status IN ('available','occupied') FOR UPDATE), matched AS (SELECT m.id,m.name,m.price,r.quantity,r.special_instructions FROM requested r JOIN public.menu_items m ON m.id=r.menu_item_id AND m.is_available=true JOIN target_table t ON t.outlet_id=m.outlet_id), created AS (INSERT INTO public.restaurant_orders(outlet_id,table_id,source,customer_name,customer_whatsapp,status) SELECT t.outlet_id,t.id,'qr',${name},${phone},'submitted' FROM target_table t WHERE (SELECT COUNT(*) FROM matched)=(SELECT COUNT(*) FROM requested) RETURNING id,order_number,status,table_id), lines AS (INSERT INTO public.order_items(order_id,menu_item_id,item_name_snapshot,quantity,unit_price,special_instructions) SELECT c.id,m.id,m.name,m.quantity,m.price,m.special_instructions FROM created c CROSS JOIN matched m RETURNING id), occupied AS (UPDATE public.dining_tables t SET status='occupied' WHERE t.id=(SELECT table_id FROM created) RETURNING t.table_number), event AS (INSERT INTO public.order_events(order_id,actor_user_id,event_type,details) SELECT id,NULL,'qr_order_submitted',jsonb_build_object('source','qr') FROM created RETURNING id) SELECT c.id,c.order_number,c.status,o.table_number FROM created c CROSS JOIN occupied o`;
+  if(!rows.length)return res.status(409).json({error:"This table QR code is invalid, unavailable, or one of the menu items is no longer available."});
+  return res.status(201).json({order:rows[0],message:"Your order has been sent to the waiter for acceptance."});
+ }catch{return res.status(503).json({error:"Your order could not be submitted. Please ask a waiter for help."});}
+}
