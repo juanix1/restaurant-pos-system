@@ -36,7 +36,8 @@ export default async function handler(request: any, response: any) {
     ]);
     const outletList = await sql`SELECT id, name, code FROM public.outlets WHERE organisation_id = ${scopeId} ORDER BY name`;
     const tableList = await sql`SELECT t.id, t.outlet_id, t.table_number, t.qr_token, t.status, o.name AS outlet_name FROM public.dining_tables t JOIN public.outlets o ON o.id = t.outlet_id WHERE o.organisation_id = ${scopeId} ORDER BY o.name, t.table_number`;
-    return response.status(200).json({ metrics: [["Outlets", String(outlets[0].total), "Service locations"], ["Orders today", String(orders[0].today_count), "Across all outlets"], ["Awaiting acceptance", String(orders[0].awaiting), "Submitted orders needing a waiter"]], records: recent.map((r:any)=>["#"+r.order_number, r.table_label+" · "+r.source, "—", r.status]), outlets: outletList, tables: tableList });
+        const menuOptions = await sql`SELECT id, outlet_id, name, category, price FROM public.menu_items WHERE outlet_id IN (SELECT id FROM public.outlets WHERE organisation_id = ${scopeId}) AND is_available = true ORDER BY category, name LIMIT 200`;
+    return response.status(200).json({ metrics: [["Outlets", String(outlets[0].total), "Service locations"], ["Orders today", String(orders[0].today_count), "Across all outlets"], ["Awaiting acceptance", String(orders[0].awaiting), "Submitted orders needing a waiter"]], records: recent.map((r:any)=>["#"+r.order_number, r.table_label+" · "+r.source, "—", r.status]), outlets: outletList, tables: tableList , menuItems: menuOptions});
   } catch {
     return response.status(503).json({ error: "Workspace overview could not be loaded." });
   }
