@@ -12,7 +12,8 @@ export default async function handler(req:any,res:any){
  const billId=typeof req.query?.bill_id==="string"?req.query.bill_id:"";
  if(!/^[0-9a-f-]{36}$/i.test(billId))return res.status(400).json({error:"Choose a valid bill."});
  try{
-  const sql=neon(databaseUrl),m=await sql`SELECT organisation_id FROM public.memberships WHERE auth_user_id=${userId} LIMIT 2`;
+  const selectedWorkspaceId=typeof request.headers["x-workspace-id"]==="string"?request.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
+  const sql=neon(databaseUrl),m=await sql`SELECT organisation_id FROM public.memberships WHERE auth_user_id=${userId} AND organisation_id=${selectedWorkspaceId} LIMIT 2`;
   if(m.length!==1)return res.status(m.length?409:403).json({error:m.length?"Select an organisation before viewing receipts.":"Organisation membership required."});
   const bills=await sql`SELECT b.id,b.status,b.subtotal::text,b.tax_total::text,b.service_charge::text,b.total::text,b.created_at::text,o.name AS outlet_name,COALESCE(t.table_number::text,'Off-table') AS table_label FROM public.bills b JOIN public.outlets o ON o.id=b.outlet_id LEFT JOIN public.dining_tables t ON t.id=b.table_id WHERE b.id=${billId} AND o.organisation_id=${m[0].organisation_id}`;
   if(!bills.length)return res.status(404).json({error:"Receipt not found in this workspace."});
