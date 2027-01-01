@@ -72,3 +72,9 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - Creating a bill moves its table to `awaiting_payment` and links the order to the bill.
 - Staff can record full or partial cash payments. The API confirms cash against the remaining balance, updates the bill and linked order, and moves a fully settled table to `cleaning`.
 - M-Pesa/card provider confirmation, WhatsApp receipt sending, configurable taxes/service charges and split bills remain outstanding. The UI explicitly does not represent cash entry as an M-Pesa confirmation.
+
+
+## Latest billing build check (1 January 2027)
+- After adding the public QR menu, bill creation and cash-payment screens, the development branch was pulled into an isolated Node 22 sandbox and `npm run build` completed successfully, including the TypeScript project build.
+- PostgreSQL `EXPLAIN` checks succeeded for both bill creation and cash settlement query shapes against the restaurant development branch. These are planning/syntax checks, not live payment tests or end-to-end transaction tests.
+- No M-Pesa or WhatsApp provider integration is configured or claimed.
