@@ -8,7 +8,7 @@ export default function App(){
  const [workspaceMessage,setWorkspaceMessage]=useState("Checking your workspace access…");
  const [workspaceName,setWorkspaceName]=useState("");
  const [workspaceBusy,setWorkspaceBusy]=useState(false);
- const [overview,setOverview]=useState<{metrics:string[][];records:string[][];outlets?:{id:string;name:string;code:string}[];tables?:{id:string;outlet_id:string;table_number:string;qr_token:string;status:string;outlet_name:string}[]}|null>(null);
+ const [overview,setOverview]=useState<{metrics:string[][];records:string[][];outlets?:{id:string;name:string;code:string}[];tables?:{id:string;outlet_id:string;table_number:string;qr_token:string;status:string;outlet_name:string}[];menuItems?:{id:string;outlet_id:string;name:string;category:string;price:string|number}[]}|null>(null);
  const [overviewStatus,setOverviewStatus]=useState<"loading"|"ready"|"error">("loading");
  const [createBusy,setCreateBusy]=useState(false);
  const [createMessage,setCreateMessage]=useState("");
@@ -70,7 +70,7 @@ export default function App(){
    try{
     const freshToken=await authClient.token();
     const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+freshToken.data?.token}});
-    if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],outlets:Array.isArray(data.outlets)?data.outlets:[],tables:Array.isArray(data.tables)?data.tables:[]});setOverviewStatus("ready");}
+    if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],outlets:Array.isArray(data.outlets)?data.outlets:[],tables:Array.isArray(data.tables)?data.tables:[],menuItems:Array.isArray(data.menuItems)?data.menuItems:[]});setOverviewStatus("ready");}
    }catch{}
   }catch(error){setCreateMessage(error instanceof Error?error.message:"The record could not be saved.");}
   finally{setCreateBusy(false);}
