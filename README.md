@@ -1,1 +1,78 @@
-# restaurant-pos-system
+# Serviceflow — Restaurant POS
+
+A restaurant point-of-sale and service workflow for outlets, menus, dining tables, waiter orders, kitchen progression, billing and receipts.
+
+## Current capabilities
+- Neon Auth sign-in and server-side JWT verification.
+- Tenant-scoped outlets, menu items, tables and orders.
+- Dining-table creation with database-generated, table-specific QR tokens.
+- Public customer menu opened from a table QR code.
+- QR orders validated against available items at that table's outlet.
+- Waiter/counter order creation and a queue for submitted, accepted, preparing and ready orders.
+- Controlled order progression through accepted, preparing, ready and served.
+- Table occupancy updates and order event records.
+- Bill creation from served orders using saved item snapshots.
+- Full or partial cash payment recording and outstanding-balance calculation.
+- Table moves to cleaning after full settlement.
+- Recent bills, receipt preview and browser printing.
+- Per-table QR throttle: up to eight QR-originated orders per rolling minute; excess submissions receive HTTP 429.
+
+## QR-to-kitchen workflow
+1. Each table has its own QR token.
+2. A guest scans it and sees the menu for that table's outlet.
+3. The guest selects items and quantities and submits.
+4. The order appears as submitted in the waiter queue.
+5. A waiter accepts it; authorised staff progress it through preparation and service.
+6. Staff create the bill and record cash settlement.
+7. A receipt can be previewed and printed.
+
+QR submission does not charge the guest or claim a WhatsApp message was sent.
+
+## Roles and security
+Role checks distinguish owners/managers, waiters/cashiers and kitchen staff for relevant actions. Protected routes verify Neon Auth JWTs and scope data to the user's organisation. Multiple organisation memberships fail closed with HTTP 409 pending an explicit selector.
+
+The public QR endpoint has a per-table throttle, but not IP-based or global edge rate limiting. Add those controls before broad public production exposure.
+
+## Technology
+React, TypeScript, Vite, serverless TypeScript API routes, Neon Postgres and Neon Auth. PostgreSQL row locks and transactional CTEs support table/order/bill consistency.
+
+## Local development
+Requirements: Node.js 22+ and npm.
+
+```bash
+git clone https://github.com/juanix1/restaurant-pos-system.git
+cd restaurant-pos-system
+npm install
+npm run dev
+npm run build
+```
+
+## Environment variables
+- `VITE_NEON_AUTH_URL` — browser-facing Neon Auth endpoint.
+- `DATABASE_URL` — server-only Neon Postgres connection string.
+- `NEON_AUTH_JWKS_URL` — token verification JWKS URL.
+- `NEON_AUTH_ISSUER` — expected JWT issuer.
+
+Use this project's dedicated Neon development branch. Keep database credentials server-side.
+
+## API overview
+- `POST /api/create-record` — create supported outlet/menu records.
+- `POST /api/create-table` — create a table and QR token.
+- `GET /api/public-menu?table=...` — public menu for a table token.
+- `POST /api/submit-qr-order` — submit a customer QR order.
+- `POST /api/create-order` — create a waiter/counter order.
+- `POST /api/update-order-status` — progress an order through permitted states.
+- `POST /api/create-bill` — create a bill for a served order.
+- `POST /api/record-bill-payment` — record confirmed cash payment.
+- `GET /api/receipt?bill_id=...` — retrieve a tenant-scoped receipt.
+
+Protected routes require a valid bearer token and role/tenant checks. Public menu and QR submission use the table token.
+
+## Verification and limitations
+The development branch passed TypeScript/Vite build checks. Selected SQL query plans were checked. This is not live authenticated browser testing, payment-provider testing or production monitoring.
+
+## Planned work
+M-Pesa/card payments with verified callbacks; WhatsApp receipt delivery and status webhook; IP/global QR abuse protection; configurable taxes/service charges and split bills; receipt numbering/branding; organisation selector; automated tenant-isolation tests and end-to-end workflow testing.
+
+## Project status
+Active development on `development`. No live payment or WhatsApp integration is claimed; deployment is pending.
