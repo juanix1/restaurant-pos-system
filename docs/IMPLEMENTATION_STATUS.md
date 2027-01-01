@@ -52,3 +52,9 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - `npm install --no-audit --no-fund` followed by `npm run build` completed successfully in an isolated Node 22 build sandbox for the current development branch.
 - `npm ci` is not available until a package lockfile is committed; Vercel will need to use its detected install command or the project should add a lockfile in a later maintenance pass.
 - A new preview deployment was blocked by the Vercel team quota (`api-deployments-free-per-day`, HTTP 402). The CLI is present in the build sandbox but is logged out, so no CLI deployment fallback was possible. Source remains committed on `development`; no claim is made that this latest revision is deployed.
+
+
+## Build verification (1 January 2027)
+- The current development-branch frontend completed its production build in an isolated Node 22 build sandbox.
+- This confirms frontend compilation and bundling only; authenticated browser workflows, API runtime behaviour and provider integrations still require separate verification.
+- The latest source is committed on `development`. A fresh Vercel preview deployment remains subject to the team's daily deployment quota; no new deployment is claimed here.
