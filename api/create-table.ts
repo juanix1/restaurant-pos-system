@@ -30,8 +30,8 @@ export default async function handler(request: any, response: any) {
   if (!outletId || !tableNumber || tableNumber.length > 30) return response.status(400).json({ error: "Choose an outlet and enter a table number." });
   try {
     const sql = neon(databaseUrl);
-    const memberships = await sql`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id = ${userId} ORDER BY id LIMIT 1`;
-    if (!memberships.length) return response.status(403).json({ error: "Workspace membership required." });
+    const memberships = await sql`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id = ${userId} ORDER BY id LIMIT 2`;
+    if (memberships.length !== 1) return response.status(memberships.length ? 409 : 403).json({ error: memberships.length ? "Select a single workspace before creating tables." : "Workspace membership required." });
     if (!["owner","manager"].includes(memberships[0].role)) return response.status(403).json({ error: "Your workspace role cannot create tables." });
     const outlet = await sql`SELECT id FROM public.outlets WHERE id = ${outletId} AND organisation_id = ${memberships[0].scope_id} LIMIT 1`;
     if (!outlet.length) return response.status(400).json({ error: "The selected outlet does not belong to this workspace." });
