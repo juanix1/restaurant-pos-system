@@ -34,7 +34,9 @@ export default async function handler(request: any, response: any) {
       sql`SELECT COUNT(*) FILTER (WHERE o.created_at >= date_trunc('day', now()))::int AS today_count, COUNT(*) FILTER (WHERE o.status = 'submitted')::int AS awaiting FROM public.restaurant_orders o JOIN public.outlets x ON x.id = o.outlet_id WHERE x.organisation_id = ${scopeId}`,
       sql`SELECT o.order_number, o.source, o.status, o.created_at, COALESCE(t.table_number::text, 'Off-table') AS table_label FROM public.restaurant_orders o JOIN public.outlets x ON x.id = o.outlet_id LEFT JOIN public.dining_tables t ON t.id = o.table_id WHERE x.organisation_id = ${scopeId} ORDER BY o.created_at DESC LIMIT 6`
     ]);
-    return response.status(200).json({ metrics: [["Outlets", String(outlets[0].total), "Service locations"], ["Orders today", String(orders[0].today_count), "Across all outlets"], ["Awaiting acceptance", String(orders[0].awaiting), "Submitted orders needing a waiter"]], records: recent.map((r:any)=>["#"+r.order_number, r.table_label+" · "+r.source, "—", r.status]) });
+    const outletList = await sql`SELECT id, name, code FROM public.outlets WHERE organisation_id = ${scopeId} ORDER BY name`;
+    const tableList = await sql`SELECT t.id, t.outlet_id, t.table_number, t.qr_token, t.status, o.name AS outlet_name FROM public.dining_tables t JOIN public.outlets o ON o.id = t.outlet_id WHERE o.organisation_id = ${scopeId} ORDER BY o.name, t.table_number`;
+    return response.status(200).json({ metrics: [["Outlets", String(outlets[0].total), "Service locations"], ["Orders today", String(orders[0].today_count), "Across all outlets"], ["Awaiting acceptance", String(orders[0].awaiting), "Submitted orders needing a waiter"]], records: recent.map((r:any)=>["#"+r.order_number, r.table_label+" · "+r.source, "—", r.status]), outlets: outletList, tables: tableList });
   } catch {
     return response.status(503).json({ error: "Workspace overview could not be loaded." });
   }
