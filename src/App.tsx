@@ -25,7 +25,7 @@ export default function App(){
     const tokenResult=await authClient.token();
     const token=tokenResult.data?.token;
     if(!token)throw new Error("Could not verify your secure session. Please sign in again.");
-    const result=await fetch("/api/me",{headers:{Authorization:"Bearer "+token}});
+    const result=await fetch("/api/me",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId}});
     const body=await result.json();
     if(!result.ok)throw new Error(body.error||"Workspace access is unavailable.");
     if(!cancelled){const available=Array.isArray(body.memberships)?body.memberships.filter((m:any)=>typeof m.scope_id==="string"&&typeof m.workspace_name==="string"):[];setWorkspaces(available);setSelectedWorkspaceId(current=>available.some((m:any)=>m.scope_id===current)?current:(available[0]?.scope_id??""));setWorkspaceAccess(available.length>0);setWorkspaceMessage("Workspace access verified.");}
@@ -45,7 +45,7 @@ export default function App(){
     const tokenResult=await authClient.token();
     const token=tokenResult.data?.token;
     if(!token)throw new Error("Secure session unavailable.");
-    const result=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token}});
+    const result=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId}});
     const body=await result.json();
     if(!result.ok)throw new Error(body.error||"Live workspace data is unavailable.");
     if(!cancelled){setOverview({metrics:Array.isArray(body.metrics)?body.metrics:[],records:Array.isArray(body.records)?body.records:[],outlets:Array.isArray(body.outlets)?body.outlets:[],tables:Array.isArray(body.tables)?body.tables:[],menuItems:Array.isArray(body.menuItems)?body.menuItems:[],activeOrders:Array.isArray(body.activeOrders)?body.activeOrders:[],billableOrders:Array.isArray(body.billableOrders)?body.billableOrders:[],openBills:Array.isArray(body.openBills)?body.openBills:[],recentBills:Array.isArray(body.recentBills)?body.recentBills:[]});setOverviewStatus("ready");}
@@ -55,7 +55,7 @@ export default function App(){
   }
   loadOverview();
   return ()=>{cancelled=true;};
- },[workspaceAccess,session?.user?.id]);
+ },[workspaceAccess,selectedWorkspaceId,session?.user?.id]);
  async function createRecord(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const form=e.currentTarget;
@@ -67,42 +67,42 @@ export default function App(){
    const payload:any=Object.fromEntries(new FormData(form).entries());
    let endpoint=payload.kind==="table"?"/api/create-table":"/api/create-record";
    if(payload.kind==="order"){endpoint="/api/create-order";payload.items=[{menu_item_id:payload.menu_item_id,quantity:Number(payload.quantity)}];}
-   const result=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+   const result=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify(payload)});
    const body=await result.json();
    if(!result.ok)throw new Error(body.error||"The record could not be saved.");
    form.reset();
    setCreateMessage("Saved successfully.");
    try{
     const freshToken=await authClient.token();
-    const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+freshToken.data?.token}});
+    const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId?.token}});
     if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],outlets:Array.isArray(data.outlets)?data.outlets:[],tables:Array.isArray(data.tables)?data.tables:[],menuItems:Array.isArray(data.menuItems)?data.menuItems:[],activeOrders:Array.isArray(data.activeOrders)?data.activeOrders:[],billableOrders:Array.isArray(data.billableOrders)?data.billableOrders:[],openBills:Array.isArray(data.openBills)?data.openBills:[],recentBills:Array.isArray(data.recentBills)?data.recentBills:[]});setOverviewStatus("ready");}
    }catch{}
   }catch(error){setCreateMessage(error instanceof Error?error.message:"The record could not be saved.");}
   finally{setCreateBusy(false);}
  }
- async function refreshServiceQueue(){setCreateBusy(true);try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");const r=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token}});const b=await r.json();if(!r.ok)throw new Error(b.error||"Queue refresh failed.");setOverview({metrics:Array.isArray(b.metrics)?b.metrics:[],records:Array.isArray(b.records)?b.records:[],outlets:Array.isArray(b.outlets)?b.outlets:[],tables:Array.isArray(b.tables)?b.tables:[],menuItems:Array.isArray(b.menuItems)?b.menuItems:[],activeOrders:Array.isArray(b.activeOrders)?b.activeOrders:[]});setOverviewStatus("ready");setCreateMessage("Service queue refreshed.");}catch(e){setCreateMessage(e instanceof Error?e.message:"Queue refresh failed.");}finally{setCreateBusy(false);}}
+ async function refreshServiceQueue(){setCreateBusy(true);try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");const r=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId}});const b=await r.json();if(!r.ok)throw new Error(b.error||"Queue refresh failed.");setOverview({metrics:Array.isArray(b.metrics)?b.metrics:[],records:Array.isArray(b.records)?b.records:[],outlets:Array.isArray(b.outlets)?b.outlets:[],tables:Array.isArray(b.tables)?b.tables:[],menuItems:Array.isArray(b.menuItems)?b.menuItems:[],activeOrders:Array.isArray(b.activeOrders)?b.activeOrders:[]});setOverviewStatus("ready");setCreateMessage("Service queue refreshed.");}catch(e){setCreateMessage(e instanceof Error?e.message:"Queue refresh failed.");}finally{setCreateBusy(false);}}
  async function updateOrderStatus(id:string,status:"accepted"|"preparing"|"ready"|"served"){
   setCreateBusy(true);setCreateMessage("");
   try{
    const tokenResult=await authClient.token();const token=tokenResult.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");
-   const result=await fetch("/api/update-order-status",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({order_id:id,status})});
+   const result=await fetch("/api/update-order-status",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({order_id:id,status})});
    const body=await result.json();if(!result.ok)throw new Error(body.error||"The order could not be updated.");
-   const fresh=await authClient.token();const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+fresh.data?.token}});
+   const fresh=await authClient.token();const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId?.token}});
    if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],outlets:Array.isArray(data.outlets)?data.outlets:[],tables:Array.isArray(data.tables)?data.tables:[],menuItems:Array.isArray(data.menuItems)?data.menuItems:[],activeOrders:Array.isArray(data.activeOrders)?data.activeOrders:[],billableOrders:Array.isArray(data.billableOrders)?data.billableOrders:[],openBills:Array.isArray(data.openBills)?data.openBills:[]});}
    setCreateMessage("Order moved to "+status+".");
   }catch(error){setCreateMessage(error instanceof Error?error.message:"The order could not be updated.");}
   finally{setCreateBusy(false);}
  }
- async function createBill(orderId:string){setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");const r=await fetch("/api/create-bill",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({order_id:orderId})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Bill could not be created.");setCreateMessage("Bill created for order "+b.bill.order_number+".");const fresh=await authClient.token();const q=await fetch("/api/overview",{headers:{Authorization:"Bearer "+fresh.data?.token}});if(q.ok){const d=await q.json();setOverview({metrics:d.metrics??[],records:d.records??[],outlets:d.outlets??[],tables:d.tables??[],menuItems:d.menuItems??[],activeOrders:d.activeOrders??[],billableOrders:d.billableOrders??[],openBills:d.openBills??[],recentBills:d.recentBills??[]});}}catch(e){setCreateMessage(e instanceof Error?e.message:"Bill could not be created.");}finally{setCreateBusy(false);}}
- async function recordCashPayment(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");const payload=Object.fromEntries(new FormData(form).entries());const r=await fetch("/api/record-bill-payment",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});const b=await r.json();if(!r.ok)throw new Error(b.error||"Cash payment could not be recorded.");setCreateMessage("Cash payment confirmed. Bill status: "+b.bill.status+".");form.reset();const fresh=await authClient.token();const q=await fetch("/api/overview",{headers:{Authorization:"Bearer "+fresh.data?.token}});if(q.ok){const d=await q.json();setOverview({metrics:d.metrics??[],records:d.records??[],outlets:d.outlets??[],tables:d.tables??[],menuItems:d.menuItems??[],activeOrders:d.activeOrders??[],billableOrders:d.billableOrders??[],openBills:d.openBills??[]});}}catch(e){setCreateMessage(e instanceof Error?e.message:"Cash payment could not be recorded.");}finally{setCreateBusy(false);}}
- async function loadReceipt(billId:string){setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();if(!t.data?.token)throw new Error("Your secure session has expired.");const r=await fetch("/api/receipt?bill_id="+encodeURIComponent(billId),{headers:{Authorization:"Bearer "+t.data.token}});const b=await r.json();if(!r.ok)throw new Error(b.error||"Receipt could not be loaded.");setReceipt(b.receipt);}catch(e){setCreateMessage(e instanceof Error?e.message:"Receipt could not be loaded.");}finally{setCreateBusy(false);}}
+ async function createBill(orderId:string){setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");const r=await fetch("/api/create-bill",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({order_id:orderId})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Bill could not be created.");setCreateMessage("Bill created for order "+b.bill.order_number+".");const fresh=await authClient.token();const q=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId?.token}});if(q.ok){const d=await q.json();setOverview({metrics:d.metrics??[],records:d.records??[],outlets:d.outlets??[],tables:d.tables??[],menuItems:d.menuItems??[],activeOrders:d.activeOrders??[],billableOrders:d.billableOrders??[],openBills:d.openBills??[],recentBills:d.recentBills??[]});}}catch(e){setCreateMessage(e instanceof Error?e.message:"Bill could not be created.");}finally{setCreateBusy(false);}}
+ async function recordCashPayment(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");const payload=Object.fromEntries(new FormData(form).entries());const r=await fetch("/api/record-bill-payment",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify(payload)});const b=await r.json();if(!r.ok)throw new Error(b.error||"Cash payment could not be recorded.");setCreateMessage("Cash payment confirmed. Bill status: "+b.bill.status+".");form.reset();const fresh=await authClient.token();const q=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId?.token}});if(q.ok){const d=await q.json();setOverview({metrics:d.metrics??[],records:d.records??[],outlets:d.outlets??[],tables:d.tables??[],menuItems:d.menuItems??[],activeOrders:d.activeOrders??[],billableOrders:d.billableOrders??[],openBills:d.openBills??[]});}}catch(e){setCreateMessage(e instanceof Error?e.message:"Cash payment could not be recorded.");}finally{setCreateBusy(false);}}
+ async function loadReceipt(billId:string){setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();if(!t.data?.token)throw new Error("Your secure session has expired.");const r=await fetch("/api/receipt?bill_id="+encodeURIComponent(billId),{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId}});const b=await r.json();if(!r.ok)throw new Error(b.error||"Receipt could not be loaded.");setReceipt(b.receipt);}catch(e){setCreateMessage(e instanceof Error?e.message:"Receipt could not be loaded.");}finally{setCreateBusy(false);}}
  async function createWorkspace(e:FormEvent){
   e.preventDefault();setWorkspaceBusy(true);setWorkspaceMessage("");
   try{
    const tokenResult=await authClient.token();
    const token=tokenResult.data?.token;
    if(!token)throw new Error("Your session could not be verified. Please sign in again.");
-   const result=await fetch("/api/create-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name:workspaceName})});
+   const result=await fetch("/api/create-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({name:workspaceName})});
    const body=await result.json();
    if(!result.ok)throw new Error(body.error||"Workspace setup failed.");
    setWorkspaceAccess(true);setWorkspaceMessage("Workspace created successfully.");
