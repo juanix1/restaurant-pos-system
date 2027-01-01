@@ -85,3 +85,7 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - The workspace now lists recent bills and provides a receipt preview with a browser print action. It does not claim a WhatsApp receipt was sent.
 - The receipt line query passed a non-executing PostgreSQL EXPLAIN check. The current development frontend also passed `npm run build` in a Node 22 sandbox after pulling the latest development commit.
 - WhatsApp receipt delivery remains pending a configured WhatsApp Business provider and delivery-status webhook. Tax/service-charge policy, receipt numbering/branding and end-to-end payment/receipt tests remain to be completed.
+
+
+## Latest development build verification (1 January 2027)
+- After the receipt centre update, `npm install --no-audit --no-fund` and `npm run build` passed in a Node 22 sandbox. Restaurant TypeScript project build and Vite production bundling succeeded; live QR ordering, payment and receipt flows still require authenticated browser testing.
