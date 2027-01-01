@@ -44,7 +44,7 @@ export default function App(){
     const result=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token}});
     const body=await result.json();
     if(!result.ok)throw new Error(body.error||"Live workspace data is unavailable.");
-    if(!cancelled){setOverview({metrics:Array.isArray(body.metrics)?body.metrics:[],records:Array.isArray(body.records)?body.records:[],outlets:Array.isArray(body.outlets)?body.outlets:[],tables:Array.isArray(body.tables)?body.tables:[]});setOverviewStatus("ready");}
+    if(!cancelled){setOverview({metrics:Array.isArray(body.metrics)?body.metrics:[],records:Array.isArray(body.records)?body.records:[],outlets:Array.isArray(body.outlets)?body.outlets:[],tables:Array.isArray(body.tables)?body.tables:[],menuItems:Array.isArray(body.menuItems)?body.menuItems:[]});setOverviewStatus("ready");}
    }catch{
     if(!cancelled){setOverview(null);setOverviewStatus("error");}
    }
@@ -60,7 +60,7 @@ export default function App(){
    const tokenResult=await authClient.token();
    const token=tokenResult.data?.token;
    if(!token)throw new Error("Your secure session has expired. Sign in again.");
-   const payload=Object.fromEntries(new FormData(form).entries());
+   const payload:any=Object.fromEntries(new FormData(form).entries());
    let endpoint=payload.kind==="table"?"/api/create-table":"/api/create-record";
    if(payload.kind==="order"){endpoint="/api/create-order";payload.items=[{menu_item_id:payload.menu_item_id,quantity:Number(payload.quantity)}];}
    const result=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
