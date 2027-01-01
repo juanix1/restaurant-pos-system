@@ -30,3 +30,8 @@ The form and API are committed to the development branch. The current deployment
 ## Additional safeguards
 
 Dining-table availability is rechecked under a row lock inside the order-creation SQL, preventing two waiters from simultaneously taking the same available table.
+
+
+## Restaurant order progression
+
+`POST /api/update-order-status` now enforces the submitted → accepted → preparing → ready → served sequence. Waiters and kitchen staff have distinct permitted transitions; each successful change records an order event. This API is not yet connected to a kitchen UI or browser-tested.
