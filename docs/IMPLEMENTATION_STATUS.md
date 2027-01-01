@@ -65,3 +65,10 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - The customer page reads the token from `?table=<qr-token>`, shows the matching table and menu, collects quantities and optional contact details, and submits to the QR-order endpoint.
 - The order is recorded as submitted and awaits waiter acceptance; this flow does not charge the customer or claim WhatsApp delivery.
 - Public endpoints still require edge-level rate limiting/abuse protection before production exposure. Digital payment, bill settlement and WhatsApp receipts remain unimplemented.
+
+
+## Billing and cash settlement
+- Cashiers, managers and owners can create a bill from a served, not-yet-billed order. Bill totals are calculated server-side from saved order item snapshots.
+- Creating a bill moves its table to `awaiting_payment` and links the order to the bill.
+- Staff can record full or partial cash payments. The API confirms cash against the remaining balance, updates the bill and linked order, and moves a fully settled table to `cleaning`.
+- M-Pesa/card provider confirmation, WhatsApp receipt sending, configurable taxes/service charges and split bills remain outstanding. The UI explicitly does not represent cash entry as an M-Pesa confirmation.
