@@ -1,0 +1,41 @@
+import { neon } from "@neondatabase/serverless";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
+const issuer = process.env.NEON_AUTH_ISSUER;
+const databaseUrl = process.env.DATABASE_URL;
+const jwks = jwksUrl ? createRemoteJWKSet(new URL(jwksUrl)) : null;
+
+export default async function handler(request: any, response: any) {
+  response.setHeader("Cache-Control", "no-store");
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    return response.status(405).json({ error: "Method not allowed." });
+  }
+  const authorization = request.headers.authorization;
+  const token = typeof authorization === "string" && authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!token) return response.status(401).json({ error: "Authentication required." });
+  if (!jwks || !issuer || !databaseUrl) return response.status(503).json({ error: "Overview is not configured." });
+  let userId: string;
+  try {
+    const verified = await jwtVerify(token, jwks, { issuer });
+    if (typeof verified.payload.sub !== "string" || !verified.payload.sub) return response.status(401).json({ error: "Invalid session identity." });
+    userId = verified.payload.sub;
+  } catch {
+    return response.status(401).json({ error: "Session is invalid or expired." });
+  }
+  try {
+    const sql = neon(databaseUrl);
+    const memberships = await sql`SELECT organisation_id AS scope_id FROM public.memberships WHERE auth_user_id = ${userId} ORDER BY id LIMIT 1`;
+    if (!memberships.length) return response.status(403).json({ error: "Workspace membership required." });
+    const scopeId = memberships[0].scope_id;
+    const [outlets, orders, recent] = await Promise.all([
+      sql`SELECT COUNT(*)::int AS total FROM public.outlets WHERE organisation_id = ${scopeId}`,
+      sql`SELECT COUNT(*) FILTER (WHERE o.created_at >= date_trunc('day', now()))::int AS today_count, COUNT(*) FILTER (WHERE o.status = 'submitted')::int AS awaiting FROM public.restaurant_orders o JOIN public.outlets x ON x.id = o.outlet_id WHERE x.organisation_id = ${scopeId}`,
+      sql`SELECT o.order_number, o.source, o.status, o.created_at, COALESCE(t.table_number::text, 'Off-table') AS table_label FROM public.restaurant_orders o JOIN public.outlets x ON x.id = o.outlet_id LEFT JOIN public.dining_tables t ON t.id = o.table_id WHERE x.organisation_id = ${scopeId} ORDER BY o.created_at DESC LIMIT 6`
+    ]);
+    return response.status(200).json({ metrics: [["Outlets", String(outlets[0].total), "Service locations"], ["Orders today", String(orders[0].today_count), "Across all outlets"], ["Awaiting acceptance", String(orders[0].awaiting), "Submitted orders needing a waiter"]], records: recent.map((r:any)=>["#"+r.order_number, r.table_label+" · "+r.source, "—", r.status]) });
+  } catch {
+    return response.status(503).json({ error: "Workspace overview could not be loaded." });
+  }
+}
