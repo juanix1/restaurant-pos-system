@@ -58,3 +58,10 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - The current development-branch frontend completed its production build in an isolated Node 22 build sandbox.
 - This confirms frontend compilation and bundling only; authenticated browser workflows, API runtime behaviour and provider integrations still require separate verification.
 - The latest source is committed on `development`. A fresh Vercel preview deployment remains subject to the team's daily deployment quota; no new deployment is claimed here.
+
+
+## Public customer QR menu
+- Added a public table menu endpoint that resolves the table-specific QR token and returns only available items from that table's outlet.
+- The customer page reads the token from `?table=<qr-token>`, shows the matching table and menu, collects quantities and optional contact details, and submits to the QR-order endpoint.
+- The order is recorded as submitted and awaits waiter acceptance; this flow does not charge the customer or claim WhatsApp delivery.
+- Public endpoints still require edge-level rate limiting/abuse protection before production exposure. Digital payment, bill settlement and WhatsApp receipts remain unimplemented.
