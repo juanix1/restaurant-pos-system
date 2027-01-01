@@ -12,7 +12,7 @@ export default async function handler(req:any,res:any){
  const orderId=typeof req.body?.order_id==="string"?req.body.order_id:"";
  if(!/^[0-9a-f-]{36}$/i.test(orderId))return res.status(400).json({error:"Choose a valid served order."});
  try{
-  const selectedWorkspaceId=typeof request.headers["x-workspace-id"]==="string"?request.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
+  const selectedWorkspaceId=typeof req.headers["x-workspace-id"]==="string"?req.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
   const sql=neon(databaseUrl),m=await sql`SELECT organisation_id,role FROM public.memberships WHERE auth_user_id=${userId} AND organisation_id=${selectedWorkspaceId} LIMIT 2`;
   if(m.length!==1)return res.status(m.length?409:403).json({error:m.length?"Select an organisation before billing.":"Organisation membership required."});
   if(!["owner","manager","cashier"].includes(m[0].role))return res.status(403).json({error:"Your role cannot create bills."});
