@@ -18,7 +18,8 @@ export default async function handler(req:any,res:any){
  const id=typeof req.body?.order_id==="string"?req.body.order_id:"",next=typeof req.body?.status==="string"?req.body.status:"",step=transitions[next];
  if(!/^[0-9a-f-]{36}$/i.test(id)||!step)return res.status(400).json({error:"Choose a valid order and next workflow status."});
  try{
-  const sql=neon(databaseUrl),m=await sql`SELECT organisation_id,role FROM public.memberships WHERE auth_user_id=${userId} LIMIT 2`;
+  const selectedWorkspaceId=typeof request.headers["x-workspace-id"]==="string"?request.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
+  const sql=neon(databaseUrl),m=await sql`SELECT organisation_id,role FROM public.memberships WHERE auth_user_id=${userId} AND organisation_id=${selectedWorkspaceId} LIMIT 2`;
   if(m.length!==1)return res.status(m.length?409:403).json({error:m.length?"Select a workspace before updating orders.":"Workspace membership required."});
   if(!step.roles.includes(m[0].role))return res.status(403).json({error:"Your role cannot perform this order transition."});
   const rows=await sql`WITH target AS (SELECT o.id,o.status FROM public.restaurant_orders o JOIN public.outlets u ON u.id=o.outlet_id WHERE o.id=${id} AND u.organisation_id=${m[0].organisation_id} FOR UPDATE OF o), changed AS (UPDATE public.restaurant_orders o SET status=${next} FROM target t WHERE o.id=t.id AND t.status=${step.from} RETURNING o.id,o.order_number,o.status,t.status AS previous_status), event AS (INSERT INTO public.order_events(order_id,actor_user_id,event_type,details) SELECT id,${userId},'status_changed',jsonb_build_object('from',previous_status,'to',status) FROM changed RETURNING id) SELECT id,order_number,status FROM changed`;
