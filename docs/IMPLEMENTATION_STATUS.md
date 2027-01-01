@@ -26,3 +26,7 @@ The new endpoint is committed on the development branch. It has not yet been dep
 The dashboard now includes a waiter-order form using live outlet, available-table and menu options. It submits one item per order in this first pass.
 
 The form and API are committed to the development branch. The current deployment quota still prevents a fresh preview build, so this interface change has not yet been browser-tested.
+
+## Additional safeguards
+
+Dining-table availability is rechecked under a row lock inside the order-creation SQL, preventing two waiters from simultaneously taking the same available table.
