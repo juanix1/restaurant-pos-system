@@ -78,3 +78,10 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - After adding the public QR menu, bill creation and cash-payment screens, the development branch was pulled into an isolated Node 22 sandbox and `npm run build` completed successfully, including the TypeScript project build.
 - PostgreSQL `EXPLAIN` checks succeeded for both bill creation and cash settlement query shapes against the restaurant development branch. These are planning/syntax checks, not live payment tests or end-to-end transaction tests.
 - No M-Pesa or WhatsApp provider integration is configured or claimed.
+
+
+## Receipt generation and printing
+- `GET /api/receipt?bill_id=...` returns a bill only when it belongs to the signed-in user's sole organisation membership. It includes outlet/table metadata, item snapshots and quantities, confirmed payments and the remaining balance.
+- The workspace now lists recent bills and provides a receipt preview with a browser print action. It does not claim a WhatsApp receipt was sent.
+- The receipt line query passed a non-executing PostgreSQL EXPLAIN check. The current development frontend also passed `npm run build` in a Node 22 sandbox after pulling the latest development commit.
+- WhatsApp receipt delivery remains pending a configured WhatsApp Business provider and delivery-status webhook. Tax/service-charge policy, receipt numbering/branding and end-to-end payment/receipt tests remain to be completed.
