@@ -104,7 +104,7 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - Added pending M-Pesa payment tracking, callback identifiers, phone/amount matching, callback payload audit data, and a private callback token.
 - Added WhatsApp receipt queuing and Cloud API send logic after full settlement. Delivery remains queued until Meta phone-number ID and access token are configured.
 - Added the M-Pesa checkout form to the billing desk. Cash settlement remains available.
-- Database migration `0002_provider_payments_and_receipts.sql` is applied to the development database. Production migration and a new deployment are pending final verification and the Vercel daily deployment quota.
+- Database migration `0002_provider_payments_and_receipts.sql` is applied to the development database. The migration is applied to both development and production. A new deployment remains blocked by the Vercel daily deployment quota.
 - Live Daraja and Meta credentials have not been supplied, so live M-Pesa and WhatsApp delivery have not been tested or claimed.
 
 
