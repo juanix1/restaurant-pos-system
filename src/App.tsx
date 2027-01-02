@@ -66,7 +66,7 @@ export default function App(){
    const token=tokenResult.data?.token;
    if(!token)throw new Error("Your secure session has expired. Sign in again.");
    const payload:any=Object.fromEntries(new FormData(form).entries());
-   let endpoint=payload.kind==="table"?"/api/create-table":"/api/create-record";
+   let endpoint="/api/setup";
    if(payload.kind==="order"){endpoint="/api/create-order";payload.items=[{menu_item_id:payload.menu_item_id,quantity:Number(payload.quantity)}];}
    const result=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify(payload)});
    const body=await result.json();
