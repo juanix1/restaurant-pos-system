@@ -54,6 +54,9 @@ test("M-Pesa callbacks are token-gated and only settle matching pending payments
   assert.ok(billing.includes("p.amount="), "the callback must match the provider amount");
   assert.ok(billing.includes("sendWhatsAppReceipt"), "a fully paid bill should trigger receipt delivery");
   assert.ok(billing.includes("WHATSAPP_ACCESS_TOKEN"), "WhatsApp delivery must use a server-side access token");
+  assert.ok(billing.includes('action==="retry-whatsapp"'), "authorised users should be able to retry queued WhatsApp receipts");
+  const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes("retryWhatsAppReceipt(b.id)"), "paid bills should expose a receipt retry action");
   assert.ok(billing.includes("Date.now()+3*60*60*1000"), "Daraja request timestamps must use Kenya local time");
   assert.ok(billing.includes("+03:00"), "Safaricom callback timestamps must be stored in East Africa Time");
 });
