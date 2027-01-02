@@ -44,3 +44,14 @@ test("multiple memberships require an explicit active workspace selection", asyn
   assert.ok(app.includes("function selectWorkspace(id:string)"), "workspace changes must go through the selection handler");
   assert.ok(app.includes("onChange={e=>selectWorkspace(e.target.value)}"), "the selector must update the active workspace");
 });
+
+
+test("M-Pesa callbacks are token-gated and only settle matching pending payments", async () => {
+  const billing = await readFile(new URL("../api/billing.ts", import.meta.url), "utf8");
+  assert.ok(billing.includes('action==="mpesa-callback"'), "the Daraja callback action should be explicit");
+  assert.ok(billing.includes("MPESA_CALLBACK_TOKEN"), "the callback must require its private token");
+  assert.ok(billing.includes("p.status='pending'"), "callbacks may only update pending M-Pesa requests");
+  assert.ok(billing.includes("p.amount="), "the callback must match the provider amount");
+  assert.ok(billing.includes("sendWhatsAppReceipt"), "a fully paid bill should trigger receipt delivery");
+  assert.ok(billing.includes("WHATSAPP_ACCESS_TOKEN"), "WhatsApp delivery must use a server-side access token");
+});
