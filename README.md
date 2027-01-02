@@ -82,3 +82,13 @@ Active development on `development`. No live payment or WhatsApp integration is 
 After sign-in, the application loads the user's workspace memberships and displays a workspace selector with each workspace name and role. Protected interface requests send the active workspace in the `x-workspace-id` header. Protected API handlers verify the bearer token, require exactly one membership matching the selected workspace, and use the verified membership scope for tenant-owned data operations. Missing or non-member workspace selections fail closed.
 
 GitHub Actions runs on pushes to `development` and pull requests targeting `development`. It runs the workspace security regression checks, the TypeScript/Vite production build, and a local built-application HTTP smoke test. These automated checks do not replace authenticated end-to-end tests against a live Neon database.
+
+## Payments and customer receipts
+
+- Bills can be settled by an authorised cashier with a recorded cash payment.
+- M-Pesa STK Push is implemented through the shared `POST /api/billing?action=mpesa-stk` handler. It remains disabled until the Safaricom Daraja consumer key, consumer secret, shortcode, passkey, and environment are configured in Vercel.
+- Safaricom callbacks use the token-protected `/api/billing?action=mpesa-callback` URL. A bill is updated only when the callback matches a pending checkout request, merchant request, amount, and customer phone number.
+- When a bill is fully paid and a customer WhatsApp number is present, the system queues a receipt and sends it through WhatsApp Cloud API when `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN` are configured. Without Meta credentials, the receipt remains queued; no delivery is claimed.
+- Keep all provider secrets server-side. Never commit live credentials or add a `VITE_` prefix to them.
+
+Required provider variables are listed in `.env.example`. The callback URL also needs to be registered with the Daraja application before live STK payments can work.
