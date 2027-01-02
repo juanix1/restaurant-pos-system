@@ -28,7 +28,8 @@ export default async function handler(request: any, response: any) {
       return response.status(401).json({ error: "Invalid session identity." });
     }
     userId = verified.payload.sub;
-  } catch {
+  } catch (error) {
+    console.error("Neon Auth JWT verification failed", error instanceof Error ? { name: error.name, message: error.message } : String(error));
     return response.status(401).json({ error: "Session is invalid or expired." });
   }
 
