@@ -69,6 +69,7 @@ export default async function handler(req:any,res:any){
   res.setHeader("Cache-Control","no-store");
   const action=String(req.query?.action||"");
   if(action==="mpesa-callback"){
+    if(!process.env.MPESA_CALLBACK_TOKEN||String(req.query?.token||"")!==process.env.MPESA_CALLBACK_TOKEN)return res.status(401).json({ResultCode:1,ResultDesc:"Unauthorised callback."});
     if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({ResultCode:1,ResultDesc:"Method not allowed."});}
     if(!databaseUrl)return res.status(503).json({ResultCode:1,ResultDesc:"Service is not configured."});
     try{return await handleMpesaCallback(req,res,neon(databaseUrl));}catch{return res.status(500).json({ResultCode:1,ResultDesc:"Callback processing failed."});}
