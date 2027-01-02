@@ -39,7 +39,7 @@ export default async function handler(request: any, response: any) {
 
   try {
     const sql = neon(databaseUrl);
-    const memberships = await sql\`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id = \${userId} AND organisation_id = \${selectedWorkspaceId} ORDER BY id LIMIT 2\`;
+    const memberships = await sql\`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id = ${userId} AND organisation_id = ${selectedWorkspaceId} ORDER BY id LIMIT 2\`;
     if (memberships.length !== 1) return response.status(memberships.length ? 409 : 403).json({ error: memberships.length ? "Select a single workspace before creating records." : "Workspace membership required." });
     const scopeId = memberships[0].scope_id;
     if (!["owner", "manager"].includes(memberships[0].role)) return response.status(403).json({ error: "Your workspace role cannot create this record." });
@@ -48,9 +48,9 @@ export default async function handler(request: any, response: any) {
       const outletId = clean(body.outlet_id, 36, 36);
       const tableNumber = clean(body.table_number, 1, 30);
       if (!outletId || !tableNumber) return response.status(400).json({ error: "Choose an outlet and enter a table number." });
-      const outlet = await sql\`SELECT id FROM public.outlets WHERE id = \${outletId} AND organisation_id = \${scopeId} LIMIT 1\`;
+      const outlet = await sql\`SELECT id FROM public.outlets WHERE id = ${outletId} AND organisation_id = ${scopeId} LIMIT 1\`;
       if (!outlet.length) return response.status(400).json({ error: "The selected outlet does not belong to this workspace." });
-      const created = await sql\`INSERT INTO public.dining_tables (outlet_id, table_number) VALUES (\${outletId}, \${tableNumber}) RETURNING id, outlet_id, table_number, qr_token, status\`;
+      const created = await sql\`INSERT INTO public.dining_tables (outlet_id, table_number) VALUES (${outletId}, ${tableNumber}) RETURNING id, outlet_id, table_number, qr_token, status\`;
       return response.status(201).json({ table: created[0] });
     }
 
@@ -58,7 +58,7 @@ export default async function handler(request: any, response: any) {
       const outletName = clean(body.name, 2, 120);
       const outletCode = clean(body.code, 2, 30)?.toUpperCase();
       if (!outletName || !outletCode) return response.status(400).json({ error: "Enter an outlet name and unique outlet code." });
-      const rows = await sql\`INSERT INTO public.outlets (organisation_id, name, code) VALUES (\${scopeId}, \${outletName}, \${outletCode}) RETURNING id, name, code\`;
+      const rows = await sql\`INSERT INTO public.outlets (organisation_id, name, code) VALUES (${scopeId}, ${outletName}, ${outletCode}) RETURNING id, name, code\`;
       return response.status(201).json({ record: rows[0] });
     }
 
@@ -68,9 +68,9 @@ export default async function handler(request: any, response: any) {
     const description = optional(body.description, 500);
     const price = money(body.price);
     if (!outletId || !name || !category || price === null) return response.status(400).json({ error: "Choose an outlet and enter a menu item, category and valid price." });
-    const outlet = await sql\`SELECT id FROM public.outlets WHERE id = \${outletId} AND organisation_id = \${scopeId} LIMIT 1\`;
+    const outlet = await sql\`SELECT id FROM public.outlets WHERE id = ${outletId} AND organisation_id = ${scopeId} LIMIT 1\`;
     if (!outlet.length) return response.status(400).json({ error: "The selected outlet does not belong to this workspace." });
-    const rows = await sql\`INSERT INTO public.menu_items (outlet_id, name, description, category, price) VALUES (\${outletId}, \${name}, \${description}, \${category}, \${price}) RETURNING id, name, category, price\`;
+    const rows = await sql\`INSERT INTO public.menu_items (outlet_id, name, description, category, price) VALUES (${outletId}, ${name}, ${description}, ${category}, ${price}) RETURNING id, name, category, price\`;
     return response.status(201).json({ record: rows[0] });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && (error as any).code === "23505") return response.status(409).json({ error: "A record with that code or reference already exists." });
