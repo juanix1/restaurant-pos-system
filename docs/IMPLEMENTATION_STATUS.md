@@ -106,3 +106,15 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - Added the M-Pesa checkout form to the billing desk. Cash settlement remains available.
 - Database migration `0002_provider_payments_and_receipts.sql` is applied to the development database. Production migration and a new deployment are pending final verification and the Vercel daily deployment quota.
 - Live Daraja and Meta credentials have not been supplied, so live M-Pesa and WhatsApp delivery have not been tested or claimed.
+
+
+## Final workspace and infrastructure verification — 2 January 2027
+
+- Multi-workspace accounts now require an explicit active-workspace choice when more than one membership exists. The choice is persisted in browser storage, changing it updates the active selection, and protected interface requests send the selected workspace ID.
+- Every protected API route is covered by the workspace-security test: bearer-token verification, selected-workspace header, membership validation, tenant-scoped lookup, and fail-closed handling unless exactly one membership matches.
+- The development security/build workflow passed after the explicit selector change: security tests, production build, and runtime smoke test.
+- The production Neon branch has its product migration applied and the public application tables verified. Production Neon Auth is provisioned, localhost origins are disabled, and the production Vercel origin is trusted.
+- Production-only database and Neon Auth environment variables are saved in the matching Vercel project. This does not mean a new production deployment has occurred.
+- Fresh Vercel deployments are currently blocked by the team's daily deployment API quota. The tested code remains on the `development` branch; production `main` has not been replaced.
+
+- Restaurant billing follow-up: M-Pesa STK initiation and token-gated Daraja callback are implemented in the consolidated billing route; migration `0002_provider_payments_and_receipts.sql` is applied to development and production. Daraja consumer credentials and Meta WhatsApp credentials are not yet supplied, so live payment and message delivery remain unverified.
