@@ -16,10 +16,10 @@ async function sendWhatsAppReceipt(sql:any,billId:string){
   if(!details.length||details[0].status!=="paid")return {status:"not-ready"};
   const phone=normaliseKenyanPhone(details[0].phone);
   if(!phone)return {status:"no-customer-number"};
-  const existing=await sql`SELECT id FROM public.whatsapp_receipts WHERE bill_id=${billId} AND status IN ('queued','sent','delivered') ORDER BY created_at DESC LIMIT 1`;
-  if(existing.length)return {status:"already-queued"};
-  const inserted=await sql`INSERT INTO public.whatsapp_receipts(bill_id,phone_e164,status) VALUES(${billId},${"+"+phone},'queued') RETURNING id`;
-  const receiptId=inserted[0].id;
+  const existing=await sql`SELECT id,status FROM public.whatsapp_receipts WHERE bill_id=${billId} ORDER BY created_at DESC LIMIT 1`;
+  if(existing.length&&["sent","delivered"].includes(existing[0].status))return {status:"already-sent"};
+  const receiptId=existing.length?existing[0].id:(await sql`INSERT INTO public.whatsapp_receipts(bill_id,phone_e164,status) VALUES(${billId},${"+"+phone},'queued') RETURNING id`)[0].id;
+  if(existing.length)await sql`UPDATE public.whatsapp_receipts SET status='queued',phone_e164=${"+"+phone},last_error=NULL WHERE id=${receiptId}`;
   const token=process.env.WHATSAPP_ACCESS_TOKEN,phoneId=process.env.WHATSAPP_PHONE_NUMBER_ID;
   if(!token||!phoneId){
     await sql`UPDATE public.whatsapp_receipts SET last_error='WhatsApp Business credentials are not configured.' WHERE id=${receiptId}`;
@@ -88,6 +88,14 @@ export default async function handler(req:any,res:any){
     if(memberships.length!==1)return res.status(memberships.length?409:403).json({error:memberships.length?"Select an organisation before billing.":"Organisation membership required."});
     const role=memberships[0].role;
     if(!["owner","manager","cashier"].includes(role))return res.status(403).json({error:"Your role cannot manage bills or payments."});
+    if(action==="retry-whatsapp"){
+      const billId=typeof req.body?.bill_id==="string"?req.body.bill_id:"";
+      if(!/^[0-9a-f-]{36}$/i.test(billId))return res.status(400).json({error:"Choose a valid paid bill."});
+      const owned=await sql`SELECT b.id FROM public.bills b JOIN public.outlets o ON o.id=b.outlet_id WHERE b.id=${billId} AND o.organisation_id=${memberships[0].organisation_id} AND b.status='paid' LIMIT 1`;
+      if(!owned.length)return res.status(404).json({error:"Paid bill not found in this workspace."});
+      const whatsapp=await sendWhatsAppReceipt(sql,billId);
+      return res.status(200).json({whatsapp});
+    }
     if(action==="create-bill"){
       const orderId=typeof req.body?.order_id==="string"?req.body.order_id:"";
       if(!/^[0-9a-f-]{36}$/i.test(orderId))return res.status(400).json({error:"Choose a valid served order."});
