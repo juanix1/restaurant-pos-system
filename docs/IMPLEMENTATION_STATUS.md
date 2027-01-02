@@ -96,3 +96,13 @@ Dining-table availability is rechecked under a row lock inside the order-creatio
 - Public QR order submission serializes requests on the target table row and caps accepted orders at 8 per table per rolling minute; excess submissions receive HTTP 429. This is a per-table throttle, not an IP-based or global edge rate limiter.
 - The updated QR submission SQL passed a non-executing PostgreSQL EXPLAIN check on the restaurant development branch.
 - The latest Restaurant development branch passed `npm run build` in a Node 22 sandbox, including TypeScript project build and Vite bundling. Live browser abuse testing remains outstanding.
+
+
+## Provider payment and receipt integration update
+
+- Unified bill creation, cash settlement, M-Pesa STK initiation, and the public Daraja callback in `api/billing.ts` to keep the Vercel Hobby function count within its limit.
+- Added pending M-Pesa payment tracking, callback identifiers, phone/amount matching, callback payload audit data, and a private callback token.
+- Added WhatsApp receipt queuing and Cloud API send logic after full settlement. Delivery remains queued until Meta phone-number ID and access token are configured.
+- Added the M-Pesa checkout form to the billing desk. Cash settlement remains available.
+- Database migration `0002_provider_payments_and_receipts.sql` is applied to the development database. Production migration and a new deployment are pending final verification and the Vercel daily deployment quota.
+- Live Daraja and Meta credentials have not been supplied, so live M-Pesa and WhatsApp delivery have not been tested or claimed.
