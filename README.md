@@ -56,8 +56,7 @@ npm run build
 Use this project's dedicated Neon development branch. Keep database credentials server-side.
 
 ## API overview
-- `POST /api/create-record` — create supported outlet/menu records.
-- `POST /api/create-table` — create a table and QR token.
+- `POST /api/setup` — create outlets, menu items, and dining tables with unique QR tokens (owner/manager only).
 - `GET /api/public-menu?table=...` — public menu for a table token.
 - `POST /api/submit-qr-order` — submit a customer QR order.
 - `POST /api/create-order` — create a waiter/counter order.
